@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculator - Task 02</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary-bg: #0b0f14; 
+            --secondary-bg: #141923; 
+            --accent-primary: #00d4aa;
+            --accent-secondary: #e94560; 
+            --text-primary: #ffffff; 
+            --button-bg: #1e2533;
+            --button-hover: #2a3346;
+            --border-radius: 8px;
+        }
+        body {
+            display: flex; justify-content: center; align-items: center; min-height: 100vh;
+            background: var(--primary-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: var(--text-primary); padding: 20px;
+        }
+        .calculator {
+            background: var(--secondary-bg); border-radius: var(--border-radius);
+            padding: 25px; width: 100%; max-width: 320px;
+            border: 1px solid #222b3c;
+            animation: fadeIn 0.3s ease-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .display {
+            background: #070a0e; border-radius: 4px;
+            padding: 20px; margin-bottom: 20px; font-size: 2.5rem; font-weight: 500; text-align: right;
+            color: var(--text-primary); word-wrap: break-word; word-break: break-all; min-height: 70px;
+            display: flex; align-items: center; justify-content: flex-end; letter-spacing: 1px;
+            transition: color 0.1s ease;
+        }
+        .display.update { color: var(--accent-primary); }
+        .buttons { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(5, 1fr); gap: 12px; }
+        .btn.equals, .btn.clear { grid-column: span 1; }
+        .btn.span-2-col { grid-column: span 2; }
+        .btn.span-2-row { grid-row: span 2; }
+        .btn {
+            padding: 18px; font-size: 1.3rem; font-weight: 500; border: none;
+            border-radius: 4px; background: var(--button-bg);
+            color: var(--text-primary); cursor: pointer; transition: background 0.15s ease;
+        }
+        .btn:hover { background: var(--button-hover); }
+        .btn:active { background: #151a24; }
+        .btn.operator { background: #262435; color: #ff6b8b; }
+        .btn.operator:hover { background: #322f46; }
+        .btn.equals { background: var(--accent-primary); color: #0b0f14; font-weight: 600; }
+        .btn.equals:hover { background: #00f2c2; }
+        .btn.clear { background: #242b4d; color: #818cf8; }
+        .btn.clear:hover { background: #2e3763; }
+        @media (max-width: 420px) {
+            .calculator { padding: 15px; }
+            .display { font-size: 2rem; padding: 15px; min-height: 60px; }
+            .btn { font-size: 1.1rem; padding: 15px; }
+            .buttons { gap: 8px; }
+        }
+        .btn:focus { outline: 2px solid rgba(0, 212, 170, 0.4); outline-offset: 2px; }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">0</div>
+        <div class="buttons">
+            <button class="btn clear span-2-col" data-action="clear">C</button>
+            <button class="btn operator" data-action="multiply">×</button>
+            <button class="btn operator" data-action="divide">÷</button>
+            <button class="btn number" data-value="7">7</button>
+            <button class="btn number" data-value="8">8</button>
+            <button class="btn number" data-value="9">9</button>
+            <button class="btn operator" data-action="subtract">−</button>
+            <button class="btn number" data-value="4">4</button>
+            <button class="btn number" data-value="5">5</button>
+            <button class="btn number" data-value="6">6</button>
+            <button class="btn operator span-2-row" data-action="add">+</button>
+            <button class="btn number" data-value="1">1</button>
+            <button class="btn number" data-value="2">2</button>
+            <button class="btn number" data-value="3">3</button>
+            <button class="btn number" data-value="0">0</button>
+            <button class="btn number" data-value=".">.</button>
+            <button class="btn equals" data-action="equals">=</button>
+            <button class="btn" style="opacity: 0; pointer-events: none;"></button>
+        </div>
+    </div>
+
+    <script>
+        let display = document.querySelector('.display'), currentValue = '0', previousValue = '', operation = null, shouldResetDisplay = false;
+
+        const updateDisplay = () => {
+            display.textContent = currentValue;
+            display.classList.add('update');
+            setTimeout(() => display.classList.remove('update'), 80);
+        };
+
+        const handleNumber = (num) => {
+            if (shouldResetDisplay) {
+                currentValue = num === '.' ? '0.' : num;
+                shouldResetDisplay = false;
+            } else {
+                if (currentValue === '0' && num !== '.') currentValue = num;
+                else if (num === '.' && currentValue.includes('.')) return;
+                else currentValue += num;
+            }
+            updateDisplay();
+        };
+
+        const handleOperation = (op) => {
+            if (previousValue === '') previousValue = currentValue;
+            else if (operation) {
+                currentValue = String(calculate());
+                previousValue = currentValue;
+                updateDisplay();
+            }
+            operation = op;
+            shouldResetDisplay = true;
+        };
+
+        const calculate = () => {
+            const prev = parseFloat(previousValue), current = parseFloat(currentValue);
+            if (isNaN(prev) || isNaN(current) || !operation) return current;
+            let res = 0;
+            if (operation === 'add') res = prev + current;
+            if (operation === 'subtract') res = prev - current;
+            if (operation === 'multiply') res = prev * current;
+            if (operation === 'divide') {
+                if (current === 0) { alert('Cannot divide by zero!'); return prev; }
+                res = prev / current;
+            }
+            return Math.round(res * 1e10) / 1e10;
+        };
+
+        const handleEquals = () => {
+            if (operation && previousValue !== '') {
+                currentValue = String(calculate());
+                previousValue = '';
+                operation = null;
+                shouldResetDisplay = true;
+                updateDisplay();
+            }
+        };
+
+        const clear = () => {
+            currentValue = '0'; previousValue = ''; operation = null; shouldResetDisplay = false;
+            updateDisplay();
+        };
+
+        document.querySelector('.buttons').addEventListener('click', (e) => {
+            const btn = e.target.closest('.btn');
+            if (!btn) return;
+            if (btn.classList.contains('number')) handleNumber(btn.dataset.value);
+            else if (btn.classList.contains('operator')) handleOperation(btn.dataset.action);
+            else if (btn.dataset.action === 'equals') handleEquals();
+            else if (btn.dataset.action === 'clear') clear();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            if (/^[0-9]$/.test(key) || key === '.') handleNumber(key);
+            else if (key === '+') handleOperation('add');
+            else if (key === '-') handleOperation('subtract');
+            else if (key === '*') handleOperation('multiply');
+            else if (key === '/') { e.preventDefault(); handleOperation('divide'); }
+            else if (key === 'Enter' || key === '=') { e.preventDefault(); handleEquals(); }
+            else if (key === 'Escape' || key.toLowerCase() === 'c') clear();
+        });
+
+        updateDisplay();
+    </script>
+</body>
+</html>
